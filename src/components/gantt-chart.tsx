@@ -142,7 +142,7 @@ export function GanttChart({
               key={s}
               type="button"
               onClick={() => setScale(s)}
-              className={cn("rounded-md px-3 py-1.5 text-xs font-medium", scale === s ? "bg-ink text-white" : "text-ink-2 hover:bg-canvas")}
+              className={cn("rounded-md px-3 py-1.5 text-xs font-medium", scale === s ? "bg-maroon text-white" : "text-ink-2 hover:bg-canvas")}
               aria-pressed={scale === s}
             >
               {s === "day" ? "Daily" : s === "week" ? "Weekly" : "Monthly"}
