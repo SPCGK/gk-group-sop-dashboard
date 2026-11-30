@@ -22,7 +22,7 @@ export function PublicNav() {
             href={l.href}
             className={cn(
               "rounded-md px-2.5 py-1.5 font-medium whitespace-nowrap",
-              active ? "bg-brand-soft text-ink" : "text-ink-3 hover:bg-canvas hover:text-ink",
+              active ? "bg-brand text-maroon-strong" : "text-white/85 hover:bg-white/10 hover:text-white",
             )}
             aria-current={active ? "page" : undefined}
           >
