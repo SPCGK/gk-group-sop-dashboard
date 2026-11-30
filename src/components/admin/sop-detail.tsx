@@ -48,7 +48,7 @@ export function SopDetail() {
       {sp.get("created") ? <Alert tone="ok" title="SOP baru tersimpan">Task Number {task.task_number} dibuat otomatis. SOP sudah tampil di Dashboard dan Gantt Chart.</Alert> : null}
       <div>
         <p className="text-sm text-ink-3">Task {task.task_number} · {et.organization_name}</p>
-        <h1 className="text-xl font-semibold sm:text-2xl">{task.sop_name}</h1>
+        <h1 className="text-xl font-semibold text-maroon sm:text-2xl">{task.sop_name}</h1>
         <div className="mt-2 flex flex-wrap gap-2">
           <CategoryBadge type={task.task_type} />
           <StageBadge progress={prog} />
