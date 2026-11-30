@@ -8,7 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-2 focus-visible:ring-ink",
+  primary: "bg-maroon text-white hover:bg-maroon-strong focus-visible:ring-maroon",
   secondary: "bg-brand text-ink hover:brightness-95 focus-visible:ring-brand-strong",
   outline: "border border-line bg-surface text-ink hover:bg-canvas focus-visible:ring-ink-3",
   ghost: "text-ink-2 hover:bg-canvas focus-visible:ring-ink-3",
@@ -109,7 +109,7 @@ export function PageTitle({ title, description, action }: { title: string; descr
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-maroon sm:text-2xl">{title}</h1>
         {description ? <p className="mt-1 text-sm text-ink-3">{description}</p> : null}
       </div>
       {action}
