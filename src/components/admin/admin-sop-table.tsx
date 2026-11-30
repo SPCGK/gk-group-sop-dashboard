@@ -39,7 +39,7 @@ function QuickProgress({ row }: { row: AdminRow }) {
             setMsg({ ok: r.ok, text: r.ok ? "Tersimpan" : (r.errors?.progress_percentage ?? r.message ?? "Gagal") });
           })
         }
-        className="inline-flex h-8 items-center gap-1 rounded-md bg-ink px-2 text-xs font-medium text-white disabled:opacity-30"
+        className="inline-flex h-8 items-center gap-1 rounded-md bg-maroon px-2 text-xs font-medium text-white disabled:opacity-30"
       >
         <Save className="size-3" /> {pending ? "…" : "Simpan"}
       </button>
