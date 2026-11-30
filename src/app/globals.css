@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #d5af26;          /* GK Group gold (logo) */
-  --brand-strong: #a8861a;   /* gold for text/borders on white (AA large) */
+  --brand: #d5b028;          /* GK Group gold */
+  --brand-strong: #9a7d14;   /* gold for text/borders on white */
   --brand-soft: #fbf5df;
+  --maroon: #7e161e;         /* GK Group maroon */
+  --maroon-strong: #5e1016;
+  --maroon-soft: #f8eced;
   --ink: #111827;
   --ink-2: #374151;
   --ink-3: #6b7280;
@@ -23,6 +26,9 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
+  --color-maroon: var(--maroon);
+  --color-maroon-strong: var(--maroon-strong);
+  --color-maroon-soft: var(--maroon-soft);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
