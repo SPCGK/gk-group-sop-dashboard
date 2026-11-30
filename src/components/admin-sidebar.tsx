@@ -48,11 +48,11 @@ export function AdminSidebar({ email }: { email: string }) {
             onClick={() => setOpen(false)}
             className={cn(
               "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium",
-              active ? "bg-brand-soft text-ink ring-1 ring-inset ring-[#ecd88f]" : "text-ink-2 hover:bg-canvas hover:text-ink",
+              active ? "bg-maroon text-white shadow-sm" : "text-ink-2 hover:bg-maroon-soft hover:text-maroon",
             )}
             aria-current={active ? "page" : undefined}
           >
-            <Icon className={cn("size-4 shrink-0", active ? "text-brand-strong" : "text-ink-3")} aria-hidden />
+            <Icon className={cn("size-4 shrink-0", active ? "text-brand" : "text-ink-3")} aria-hidden />
             {m.label}
           </Link>
         );
@@ -73,11 +73,11 @@ export function AdminSidebar({ email }: { email: string }) {
     </div>
   );
   const brand = (
-    <Link href="/admin" className="flex items-center gap-2.5 px-4 py-3.5">
+    <Link href="/admin" className="flex items-center gap-2.5 border-b-[3px] border-brand bg-maroon px-4 py-3.5 text-white">
       <img src={asset("/gk-mark.png")} alt="GK Group" width={32} height={32} className="size-8" />
       <div className="leading-tight">
         <p className="text-sm font-semibold">GK Group SOP 2027</p>
-        <p className="text-[11px] text-ink-3">Administrator</p>
+        <p className="text-[11px] text-brand">Administrator</p>
       </div>
     </Link>
   );
@@ -88,8 +88,8 @@ export function AdminSidebar({ email }: { email: string }) {
         {nav}
         {footer}
       </aside>
-      <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white px-3 py-2 lg:hidden">
-        <button type="button" onClick={() => setOpen(true)} className="rounded-md p-2 hover:bg-canvas" aria-label="Buka menu">
+      <div className="sticky top-0 z-30 flex items-center gap-2 border-b-[3px] border-brand bg-maroon px-3 py-2 text-white lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} className="rounded-md p-2 hover:bg-white/10" aria-label="Buka menu">
           <Menu className="size-5" />
         </button>
         <img src={asset("/gk-mark.png")} alt="" width={28} height={28} className="size-7" />
