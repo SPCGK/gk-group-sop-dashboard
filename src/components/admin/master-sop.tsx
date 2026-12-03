@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, GanttChartSquare, PlusCircle, Upload } from "lucide-react";
 import { GanttChart } from "../gantt-chart";
+import { useReschedule } from "./use-reschedule";
 import { runEngine } from "@/lib/engine";
 import { useAdminEngine } from "../app-provider";
 import { AdminSopTable } from "./admin-sop-table";
@@ -12,6 +13,7 @@ import { Alert, buttonClass, Card, PageTitle } from "../ui";
 function GanttPanel() {
   const eng = useAdminEngine();
   const [open, setOpen] = useState(true);
+  const onReschedule = useReschedule();
   if (!eng) return null;
   return (
     <Card className="mb-4">
@@ -31,6 +33,7 @@ function GanttPanel() {
           today={eng.input.today}
           maxHeight="50vh"
           adminLinks
+          onReschedule={onReschedule}
         />
       ) : null}
     </Card>
