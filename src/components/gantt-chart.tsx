@@ -2,14 +2,33 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Flame, Search, X, CalendarClock } from "lucide-react";
+import { ChevronDown, ChevronRight, Flame, Search, X, CalendarClock, Move } from "lucide-react";
 import type { EnrichedTask, Holiday, Organization } from "@/lib/engine";
-import { barGeometry, buildTimeline, DAY_WIDTH, fmtPct, type GanttScale } from "@/lib/engine";
+import { barGeometry, buildHolidaySet, buildTimeline, DAY_WIDTH, fmtPct, mandays, moveSchedule, swapSchedules, type GanttScale } from "@/lib/engine";
 import { formatDateId, isValidIsoDate, ID_MONTHS_LONG, monthShortId, toDayNumber } from "@/lib/engine/dates";
 import { StageBadge } from "./status";
 import { Button, cn, Input, Select } from "./ui";
 
 const ROW_H = 36;
+
+/** Perubahan jadwal hasil drag & drop (dipakai panel admin). */
+export interface RescheduleChange {
+  task: EnrichedTask;
+  start_date: string | null;
+  end_date: string | null;
+  remark: string | null;
+}
+export type RescheduleHandler = (changes: RescheduleChange[]) => Promise<{ ok: boolean; message?: string }>;
+
+interface DragState {
+  id: string;
+  x0: number;
+  y0: number;
+  dx: number;
+  dy: number;
+  overId: string | null;
+  moved: boolean;
+}
 const GROUP_H = 32;
 
 export function GanttChart({
@@ -22,6 +41,7 @@ export function GanttChart({
   adminLinks = false,
   highlightId,
   maxHeight = "70vh",
+  onReschedule,
 }: {
   tasks: EnrichedTask[];
   organizations: Organization[];
@@ -33,6 +53,8 @@ export function GanttChart({
   /** SOP yang sedang diedit: baris & bar diberi warna sorotan dan chart menggulir ke jadwalnya. */
   highlightId?: string;
   maxHeight?: string;
+  /** Bila diisi (panel admin), bar dapat di-drag: geser kiri/kanan = pindah jadwal, tarik ke baris SOP lain = tukar jadwal. */
+  onReschedule?: RescheduleHandler;
 }) {
   const [scale, setScale] = useState<GanttScale>("week");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -40,6 +62,40 @@ export function GanttChart({
   const [q, setQ] = useState("");
   const [onlyScheduled, setOnlyScheduled] = useState(false);
   const [selected, setSelected] = useState<EnrichedTask | null>(null);
+  const editable = !!onReschedule;
+  const holidaySet = useMemo(() => buildHolidaySet(holidays), [holidays]);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const justDragged = useRef(false);
+  const [pending, setPending] = useState<{ kind: "move" | "swap"; changes: RescheduleChange[] } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const finishDrag = (t: EnrichedTask, d: DragState) => {
+    if (!d.moved) return;
+    justDragged.current = true;
+    setSaveMsg(null);
+    const target = d.overId && Math.abs(d.dy) > ROW_H / 2 ? tasks.find((x) => x.id === d.overId) : null;
+    if (target) {
+      const [a, b] = swapSchedules(t, target);
+      setPending({ kind: "swap", changes: [{ task: t, ...a }, { task: target, ...b }] });
+      return;
+    }
+    if (d.dx !== 0 && t.start_date && t.end_date) {
+      const m = moveSchedule(t.start_date, t.end_date, d.dx, holidaySet);
+      if (m && (m.start !== t.start_date || m.end !== t.end_date)) setPending({ kind: "move", changes: [{ task: t, start_date: m.start, end_date: m.end, remark: t.remark }] });
+    }
+  };
+
+  const save = async () => {
+    if (!pending || !onReschedule) return;
+    setSaving(true);
+    const r = await onReschedule(pending.changes);
+    setSaving(false);
+    if (r.ok) {
+      setSaveMsg({ ok: true, text: pending.kind === "swap" ? "Jadwal berhasil ditukar." : "Jadwal berhasil dipindah." });
+      setPending(null);
+    } else setSaveMsg({ ok: false, text: r.message ?? "Gagal menyimpan." });
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Window = project period, widened to include any SOP scheduled outside it.
@@ -170,6 +226,12 @@ export function GanttChart({
       </div>
 
       <Legend />
+      {editable ? (
+        <p className="flex items-center gap-1.5 px-4 pb-2 text-xs text-ink-2 sm:px-5 no-print">
+          <Move className="size-3.5 text-maroon" aria-hidden />
+          <span><b>Drag &amp; drop:</b> geser bar ke kiri/kanan untuk memindah jadwal (Mandays tetap), atau tarik bar ke baris SOP lain lalu lepaskan untuk <b>menukar jadwal</b>. Perubahan baru tersimpan setelah klik “Simpan”.</span>
+        </p>
+      ) : null}
       {unscheduled > 0 ? (
         <p className="px-4 pb-2 text-xs text-ink-3 sm:px-5">{unscheduled} SOP belum memiliki Start/End Date sehingga tidak memiliki bar.</p>
       ) : null}
@@ -251,8 +313,10 @@ export function GanttChart({
                       const g = barGeometry(t, t.progress, tlStart, days.length, today);
                       const hold = t.progress.status === "Hold";
                       const hl = t.id === highlightId;
+                      const dragging = drag?.id === t.id && drag.moved;
+                      const dropTarget = !!drag?.moved && drag.overId === t.id && Math.abs(drag.dy) > ROW_H / 2;
                       return (
-                        <div key={t.id} data-task-row={t.id} className={cn("relative z-[1] flex border-b border-line/70 hover:bg-brand-soft/30", hl && "bg-brand-soft/60")} style={{ height: ROW_H }}>
+                        <div key={t.id} data-task-row={t.id} className={cn("relative flex border-b border-line/70 hover:bg-brand-soft/30", dragging ? "z-[5]" : "z-[1]", hl && "bg-brand-soft/60", dropTarget && "bg-maroon-soft outline-2 -outline-offset-2 outline-maroon outline-dashed")} style={{ height: ROW_H }}>
                           <button
                             type="button"
                             onClick={() => setSelected(t)}
@@ -267,14 +331,52 @@ export function GanttChart({
                             {g ? (
                               <button
                                 type="button"
-                                onClick={() => setSelected(t)}
+                                onClick={() => {
+                                  if (justDragged.current) {
+                                    justDragged.current = false;
+                                    return;
+                                  }
+                                  setSelected(t);
+                                }}
+                                onPointerDown={
+                                  editable
+                                    ? (e) => {
+                                        if (e.button !== 0) return;
+                                        e.currentTarget.setPointerCapture(e.pointerId);
+                                        setDrag({ id: t.id, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, overId: null, moved: false });
+                                      }
+                                    : undefined
+                                }
+                                onPointerMove={
+                                  editable
+                                    ? (e) => {
+                                        if (!drag || drag.id !== t.id) return;
+                                        const px = e.clientX - drag.x0;
+                                        const py = e.clientY - drag.y0;
+                                        const row = (document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.taskRow && el.dataset.taskRow !== t.id) as HTMLElement | undefined)?.dataset.taskRow ?? null;
+                                        setDrag({ ...drag, dx: Math.round(px / dw), dy: py, overId: row, moved: drag.moved || Math.abs(px) > 4 || Math.abs(py) > 4 });
+                                      }
+                                    : undefined
+                                }
+                                onPointerUp={
+                                  editable
+                                    ? () => {
+                                        if (drag && drag.id === t.id) finishDrag(t, drag);
+                                        setDrag(null);
+                                      }
+                                    : undefined
+                                }
+                                onPointerCancel={editable ? () => setDrag(null) : undefined}
                                 className={cn(
                                   "absolute top-2 h-5 overflow-hidden rounded-[4px] border text-left",
+                                  editable && "cursor-grab touch-none select-none",
+                                  dragging && "z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-maroon",
                                   hl ? "border-brand-strong bg-amber-200 ring-2 ring-brand" : hold ? "border-warn bg-amber-100" : "border-cat/60 bg-blue-100",
                                   g.overdue && "border-bad ring-2 ring-bad/40",
                                   t.critical && "border-l-4 border-l-bad",
                                 )}
                                 style={{
+                                  transform: dragging ? `translate(${drag!.dx * dw}px, ${drag!.dy}px)` : undefined,
                                   left: g.offset * dw,
                                   width: Math.max(g.length * dw, 4),
                                   backgroundImage: hold ? "repeating-linear-gradient(45deg, rgba(217,119,6,.25) 0 4px, transparent 4px 8px)" : undefined,
@@ -309,6 +411,31 @@ export function GanttChart({
         </div>
       </div>
 
+      {pending ? (
+        <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border border-line bg-white p-4 shadow-2xl no-print" role="dialog" aria-label="Konfirmasi perubahan jadwal">
+          <p className="text-sm font-semibold text-maroon">{pending.kind === "swap" ? "Tukar jadwal?" : "Pindahkan jadwal?"}</p>
+          <ul className="mt-2 space-y-1.5 text-xs text-ink-2">
+            {pending.changes.map((c) => (
+              <li key={c.task.id}>
+                <span className="font-medium text-ink">{c.task.task_number} {c.task.sop_name}</span>
+                <br />
+                {formatDateId(c.task.start_date)} – {formatDateId(c.task.end_date)} → <b className="text-ink">{formatDateId(c.start_date)} – {formatDateId(c.end_date)}</b>
+                {c.start_date && c.end_date ? <span className="text-ink-3"> · {mandays(c.start_date, c.end_date, holidaySet)} hari kerja</span> : null}
+                {c.remark !== c.task.remark ? <span className="text-ink-3"> · Remark: {c.remark ?? "—"}</span> : null}
+              </li>
+            ))}
+          </ul>
+          {saveMsg && !saveMsg.ok ? <p className="mt-2 text-xs text-bad">{saveMsg.text}</p> : null}
+          <div className="mt-3 flex justify-end gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => { setPending(null); setSaveMsg(null); }}>Batal</Button>
+            <Button type="button" size="sm" disabled={saving} onClick={save}>{saving ? "Menyimpan…" : "Simpan"}</Button>
+          </div>
+        </div>
+      ) : saveMsg?.ok ? (
+        <div className="fixed bottom-3 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ok px-4 py-2 text-sm text-white shadow-lg no-print" role="status" onAnimationEnd={() => setSaveMsg(null)}>
+          {saveMsg.text} <button type="button" className="ml-2 underline" onClick={() => setSaveMsg(null)}>Tutup</button>
+        </div>
+      ) : null}
       {selected ? <DetailCard task={selected} onClose={() => setSelected(null)} adminLinks={adminLinks} note={nonWorkingInfo} /> : null}
     </div>
   );
