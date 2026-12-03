@@ -14,6 +14,7 @@ export * from "./progress";
 export * from "./aggregate";
 export * from "./monthly";
 export * from "./gantt";
+export * from "./reschedule";
 
 export interface EngineInput {
   organizations: Organization[];
