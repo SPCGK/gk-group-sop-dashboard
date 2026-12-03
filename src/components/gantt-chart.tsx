@@ -64,7 +64,13 @@ export function GanttChart({
   const [selected, setSelected] = useState<EnrichedTask | null>(null);
   const editable = !!onReschedule;
   const holidaySet = useMemo(() => buildHolidaySet(holidays), [holidays]);
-  const [drag, setDrag] = useState<DragState | null>(null);
+  const [drag, setDragState] = useState<DragState | null>(null);
+  // Ref = nilai terbaru tanpa menunggu render ulang (pointer event bisa datang beruntun).
+  const dragRef = useRef<DragState | null>(null);
+  const setDrag = (d: DragState | null) => {
+    dragRef.current = d;
+    setDragState(d);
+  };
   const justDragged = useRef(false);
   const [pending, setPending] = useState<{ kind: "move" | "swap"; changes: RescheduleChange[] } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -350,18 +356,26 @@ export function GanttChart({
                                 onPointerMove={
                                   editable
                                     ? (e) => {
-                                        if (!drag || drag.id !== t.id) return;
-                                        const px = e.clientX - drag.x0;
-                                        const py = e.clientY - drag.y0;
+                                        const cur = dragRef.current;
+                                        if (!cur || cur.id !== t.id) return;
+                                        const px = e.clientX - cur.x0;
+                                        const py = e.clientY - cur.y0;
                                         const row = (document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.taskRow && el.dataset.taskRow !== t.id) as HTMLElement | undefined)?.dataset.taskRow ?? null;
-                                        setDrag({ ...drag, dx: Math.round(px / dw), dy: py, overId: row, moved: drag.moved || Math.abs(px) > 4 || Math.abs(py) > 4 });
+                                        setDrag({ ...cur, dx: Math.round(px / dw), dy: py, overId: row, moved: cur.moved || Math.abs(px) > 4 || Math.abs(py) > 4 });
                                       }
                                     : undefined
                                 }
                                 onPointerUp={
                                   editable
-                                    ? () => {
-                                        if (drag && drag.id === t.id) finishDrag(t, drag);
+                                    ? (e) => {
+                                        const cur = dragRef.current;
+                                        if (cur && cur.id === t.id) {
+                                          // pastikan posisi akhir ikut dihitung walau pointermove terakhir belum diproses
+                                          const px = e.clientX - cur.x0;
+                                          const py = e.clientY - cur.y0;
+                                          const row = (document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.taskRow && el.dataset.taskRow !== t.id) as HTMLElement | undefined)?.dataset.taskRow ?? null;
+                                          finishDrag(t, { ...cur, dx: Math.round(px / dw), dy: py, overId: row, moved: cur.moved || Math.abs(px) > 4 || Math.abs(py) > 4 });
+                                        }
                                         setDrag(null);
                                       }
                                     : undefined
