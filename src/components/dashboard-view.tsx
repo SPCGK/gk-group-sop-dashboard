@@ -76,7 +76,7 @@ export function DashboardView({ result, today, adminLinks = false }: { result: E
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <OverallHero result={result} />
         <Card>
-          <CardHeader title="CAT vs Additional" description="Rata-rata persentase divisi yang memiliki data" />
+          <CardHeader title="CAT vs Additional" description="% CAT = rata-rata progres seluruh SOP CAT · % Additional = rata-rata divisi" />
           <div className="px-2 py-3"><CatVsAdditionalChart overall={result.overall} /></div>
         </Card>
       </div>
