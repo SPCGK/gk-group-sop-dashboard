@@ -129,7 +129,7 @@ export function buildReport(type: ReportType, r: EngineResult, holidays: Holiday
       return {
         type,
         title,
-        notes: ["Overall = rata-rata persentase divisi yang memiliki data pada kategori ini (Hold dikecualikan)."],
+        notes: [isCat ? "Overall % CAT = Σ progres SOP CAT ÷ jumlah SOP CAT (per SOP, Hold dikecualikan)." : "Overall = rata-rata persentase divisi yang memiliki data pada kategori ini (Hold dikecualikan)."],
         columns: [
           { key: "organization", header: "Organization", kind: "text", width: 26 },
           { key: "sop_count", header: isCat ? "Jumlah SOP CAT" : "Jumlah SOP Additional", kind: "int" },
