@@ -38,7 +38,9 @@ export function checkWeights(w: EngineSettings["weights"]): WeightCheck {
 }
 
 export interface OverallResult {
+  /** Overall % CAT = rata-rata progres seluruh SOP CAT (per SOP, Hold dikecualikan) */
   pctCat: number | null;
+  /** Overall % Additional = rata-rata % Additional divisi yang memiliki data */
   pctAdditional: number | null;
   overallAchievement: number | null;
   /** Why overall is N/A, if it is */
@@ -86,6 +88,12 @@ export function categoryAverage(
   return mean(vals);
 }
 
+/** Overall % CAT per SOP: rata-rata progres semua SOP CAT aktif (Hold dikecualikan). */
+export function catAveragePerSop(tasks: readonly SopTask[], treatUninputAsZero: boolean): number | null {
+  const items = tasks.filter((t) => t.is_active).map((t) => ({ task: t, progress: sopProgress(t) }));
+  return categoryAverage(items, "CAT", treatUninputAsZero);
+}
+
 export function computeOrgPerformance(
   orgs: readonly Organization[],
   tasks: readonly SopTask[],
@@ -126,7 +134,10 @@ export function computeOrgPerformance(
 }
 
 /**
- * Overall Achievement (workbook rows 78–82, rumus yang ditetapkan pengguna):
+ * Overall Achievement (rumus yang ditetapkan pengguna):
+ *   % CAT            = Σ progres SOP CAT ÷ jumlah SOP CAT (per SOP, Hold dikecualikan; ditetapkan 15-12-2026,
+ *                      menggantikan rata-rata % CAT per divisi)
+ *   % Additional     = rata-rata % Additional divisi yang memiliki data
  *   bobot CAT        = 100%
  *   bobot Additional = Σ SOP Additional ÷ (Σ SOP CAT + Σ SOP Additional)      (Q81 = Q78/(P78+Q78))
  *   Overall          = %CAT × 100% + %Additional × bobot Additional          (R82)
@@ -137,10 +148,12 @@ export function computeOrgPerformance(
 export function computeOverall(
   perf: readonly OrgPerformance[],
   summary: { cat: StatusCounts; additional: StatusCounts },
+  /** % CAT per SOP (lihat catAveragePerSop); undefined → rata-rata per divisi (perilaku lama) */
+  catPerSop?: number | null,
 ): OverallResult {
   const catVals = perf.map((p) => p.pctCat).filter((v): v is number => v !== null);
   const addVals = perf.map((p) => p.pctAdditional).filter((v): v is number => v !== null);
-  const pctCat = mean(catVals);
+  const pctCat = catPerSop === undefined ? mean(catVals) : catPerSop;
   const pctAdditional = mean(addVals);
   const counted = (c: StatusCounts) => c.notStarted + c.inProgress + c.completed;
   const nCat = counted(summary.cat);
