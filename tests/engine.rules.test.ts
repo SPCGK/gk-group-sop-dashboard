@@ -47,6 +47,24 @@ describe("1–3. CAT, Additional, Overall", () => {
     expect(r.overall.additionalWeight).toBeCloseTo(0.25);
     expect(r.overall.overallAchievement).toBeCloseTo((0.5 + 0 + 0.3) / 3 + 1 * 0.25);
   });
+  it("Overall % CAT is averaged per SOP, not per division (Hold excluded)", () => {
+    const ORG2: Organization = { id: "org-2", organization_name: "HCGA", organization_code: "HCGA", sort_order: 2, is_active: true };
+    const r = runEngine(
+      workbookInput({
+        organizations: [ORG, ORG2],
+        tasks: [
+          newTask({ organization_id: "org-1", progress_percentage: 100, workflow_status: "Completed" }),
+          newTask({ organization_id: "org-2", progress_percentage: 0, workflow_status: "Not Started" }),
+          newTask({ organization_id: "org-2", progress_percentage: 0, workflow_status: "Not Started" }),
+          newTask({ organization_id: "org-2", progress_percentage: 50, workflow_status: "In Progress" }),
+          newTask({ organization_id: "org-2", progress_percentage: 80, workflow_status: "Hold" }),
+        ],
+      }),
+    );
+    // per divisi: (100% + 16,67%) ÷ 2 = 58,3% · per SOP: (100 + 0 + 0 + 50) ÷ 4 = 37,5%
+    expect(r.overall.pctCat).toBeCloseTo(1.5 / 4, 12);
+    expect(r.overall.overallAchievement).toBeCloseTo(1.5 / 4, 12);
+  });
   it("Hold and Not Input SOPs are not counted in the Additional weight", () => {
     const r = runEngine(
       base([
@@ -233,7 +251,8 @@ describe("17–21. Add / Edit / Archive SOP, Gantt update, Organization update",
     const marcom = after.organizations.find((o) => o.organization.organization_name === "Marcom")!;
     expect(marcom.pctCat).toBe(1);
     expect(after.overall.orgsWithCat).toBe(8);
-    expect(after.overall.pctCat).toBeCloseTo((0.5 + 0.5 / 3 + 1) / 8, 10);
+    // Overall % CAT per SOP: (1.1 = 50% + 4.3 = 50% + new SOP 100%) ÷ 22 SOP CAT
+    expect(after.overall.pctCat).toBeCloseTo((0.5 + 0.5 + 1) / 22, 10);
     expect(after.tasks.find((t) => t.id === "new")!.mandays).toBe(19);
   });
   it("18. Editing progress updates the division %", () => {
@@ -317,7 +336,7 @@ describe("25. Export consistency", () => {
   });
   it("CSV contains the same overall numbers", () => {
     const csv = toCsv(buildReport("cat-achievement", r, input.holidays));
-    expect(csv).toContain("9.5238");
+    expect(csv).toContain("4.7619");
   });
   it("monthly and holiday reports", () => {
     expect(buildReport("monthly-achievement", r, input.holidays).rows[11].total).toBeCloseTo(1.11);
