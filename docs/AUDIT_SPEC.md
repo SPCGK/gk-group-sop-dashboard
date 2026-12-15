@@ -88,8 +88,8 @@ Engine: `organization_id` + `task_type` + `workflow_status <> 'Hold'` + `is_acti
 
 ### 2.4 Overall
 
-* `R78 = AVERAGE(FILTER(R14:R77; R<>""; A divisi))` → Overall % CAT = rata-rata % CAT divisi yang punya data CAT.
-* `S78` sama untuk Additional.
+* **Overall % CAT = Σ progres seluruh SOP CAT ÷ jumlah SOP CAT** (per SOP; Hold dikecualikan; SOP yang belum diinput dihitung 0% bila pengaturan "dihitung 0%" aktif). Ditetapkan pengguna 15-12-2026, menggantikan `R78 = AVERAGE(FILTER(R14:R77; …))` (rata-rata % CAT per divisi). % CAT per divisi (§2.3) tetap ditampilkan per divisi.
+* `S78` → Overall % Additional = rata-rata % Additional divisi yang punya data Additional (tidak berubah).
 * `P78` / `Q78` = jumlah SOP CAT / Additional yang dihitung (Not Started + In Progress + Completed; Hold & Not Input tidak dihitung).
 * **Bobot CAT = 100%.**
 * **Bobot Additional** `Q81 = Q78/(P78+Q78)` = Σ SOP Additional ÷ (Σ SOP CAT + Σ SOP Additional).
