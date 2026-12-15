@@ -1,6 +1,6 @@
 // Single entry point used by Dashboard, Master SOP, Division Performance, Monthly, Gantt and Export.
 
-import { computeOrgPerformance, computeOverall, statusSummary, type OrgPerformance, type OverallResult } from "./aggregate";
+import { catAveragePerSop, computeOrgPerformance, computeOverall, statusSummary, type OrgPerformance, type OverallResult } from "./aggregate";
 import { computeMonthly, type MonthlyRow } from "./monthly";
 import { sopProgress, sopStage, type SopProgress, type StageKey } from "./progress";
 import { isOverdue } from "./gantt";
@@ -103,7 +103,7 @@ export function runEngine(input: EngineInput): EngineResult {
 
   const organizations = computeOrgPerformance(input.organizations, activeTasks, input.settings);
   const summary = statusSummary(activeTasks);
-  const overall = computeOverall(organizations, summary);
+  const overall = computeOverall(organizations, summary, catAveragePerSop(activeTasks, input.settings.treatUninputAsZero));
   const year = Number(input.settings.project.start.slice(0, 4)) || new Date().getFullYear();
 
   return {
